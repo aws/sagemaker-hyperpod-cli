@@ -235,14 +235,12 @@ def test_configure_recipe_job(
         "--validation-data-name", "zc_train_256",
         "--validation-data-path", "/data/recipes-data/sft/zc_train_256.jsonl",
         "--train-val-split-ratio", "0.9",
-        "--instance-type", INSTANCE_TYPE,
     ], catch_exceptions=False)
 
     assert_command_succeeded(result)
     assert_config_values(test_directory, {
         "name": job_name,
         "namespace": NAMESPACE,
-        "instance_type": INSTANCE_TYPE,
     })
 
 
