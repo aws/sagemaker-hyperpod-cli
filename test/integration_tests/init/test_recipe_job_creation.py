@@ -224,7 +224,7 @@ def test_configure_recipe_job(
         "--name", job_name,
         "--namespace", NAMESPACE,
         "--data-path", "/data/recipes-data/sft/zc_train_256.jsonl",
-        "--global-batch-size", "8",
+        "--global-batch-size", "64",
         "--learning-rate", "0.0001",
         "--lr-warmup-steps-ratio", "0.1",
         "--max-epochs", "20", 
