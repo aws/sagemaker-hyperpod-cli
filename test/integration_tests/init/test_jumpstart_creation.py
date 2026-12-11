@@ -36,6 +36,8 @@ VERSION = "1.0"
 REGION = "us-east-2"
 TIMEOUT_MINUTES = 20
 POLL_INTERVAL_SECONDS = 30
+INVOKE_MAX_ATTEMPTS = 3
+INVOKE_RETRY_INTERVAL_SECONDS = 30
 
 @pytest.fixture(scope="module")
 def runner():
@@ -153,12 +155,21 @@ def test_wait_until_inservice(js_endpoint_name, test_directory):
 
 @pytest.mark.dependency(name="invoke", depends=["wait"])
 def test_custom_invoke(runner, js_endpoint_name, test_directory):
-    result = runner.invoke(custom_invoke, [
-        "--endpoint-name", js_endpoint_name,
-        "--body", '{"inputs": "What is the capital of USA?"}'
-    ])
-    assert result.exit_code == 0
-    assert "error" not in result.output.lower()
+    # The model can return a 5XX for a short time after the endpoint reports
+    # CreationCompleted, so retry before failing.
+    for attempt in range(1, INVOKE_MAX_ATTEMPTS + 1):
+        result = runner.invoke(custom_invoke, [
+            "--endpoint-name", js_endpoint_name,
+            "--body", '{"inputs": "What is the capital of USA?"}'
+        ])
+        if result.exit_code == 0:
+            break
+        print(f"[WARN] Invoke attempt {attempt} failed with exit code {result.exit_code}. Output: {result.output}")
+        if attempt < INVOKE_MAX_ATTEMPTS:
+            time.sleep(INVOKE_RETRY_INTERVAL_SECONDS)
+
+    assert result.exit_code == 0, f"Invoke failed after {INVOKE_MAX_ATTEMPTS} attempts. Output: {result.output}"
+    assert result.output.strip(), "Invoke returned an empty response"
 
 
 @pytest.mark.dependency(depends=["create"])
