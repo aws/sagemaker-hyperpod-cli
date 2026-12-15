@@ -168,6 +168,49 @@ class TestInitTrainingJob:
             assert Path(temp_dir, "config.yaml").exists()
             assert Path(temp_dir, "k8s.jinja").exists()
 
+            # Recipe spec has no instance_type, so init adds it from the selected instance type
+            spec = json.loads(Path(temp_dir, ".override_spec.json").read_text())
+            assert spec["instance_type"]["default"] == "ml.p4d.24xlarge"
+            assert spec["instance_type"]["enum"] == ["ml.p4d.24xlarge"]
+            config_data = yaml.safe_load(Path(temp_dir, "config.yaml").read_text())
+            assert config_data["instance_type"] == "ml.p4d.24xlarge"
+
+    @patch('sagemaker.hyperpod.cli.commands.training_recipe._get_sagemaker_client')
+    @patch('sagemaker.hyperpod.cli.commands.training_recipe._get_s3_client')
+    @patch('sagemaker.hyperpod.cli.commands.training_recipe.click.secho')
+    def test_init_training_job_keeps_recipe_instance_type(self, mock_secho, mock_get_s3_client, mock_get_sagemaker_client):
+        """An instance_type already in the recipe spec is kept, with the selected value as default"""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            mock_sagemaker = MagicMock()
+            mock_sagemaker.describe_hub_content.return_value = {
+                'HubContentDocument': json.dumps({
+                    'RecipeCollection': [{
+                        'Type': 'FineTuning',
+                        'CustomizationTechnique': 'lora',
+                        'SupportedInstanceTypes': ['ml.p4d.24xlarge', 'ml.p5.48xlarge'],
+                        'HpEksOverrideParamsS3Uri': 's3://bucket/override.json',
+                        'HpEksPayloadTemplateS3Uri': 's3://bucket/template.yaml'
+                    }]
+                })
+            }
+            mock_get_sagemaker_client.return_value = mock_sagemaker
+
+            recipe_param = {"type": "string", "required": True, "default": "ml.p5.48xlarge", "description": "from recipe"}
+            mock_s3 = MagicMock()
+            mock_s3.get_object.side_effect = [
+                {'Body': MagicMock(read=lambda: json.dumps({"instance_type": recipe_param}).encode())},
+                {'Body': MagicMock(read=lambda: b'apiVersion: v1\nkind: Job')}
+            ]
+            mock_get_s3_client.return_value = mock_s3
+
+            result = _init_training_job(temp_dir, "hyp-recipe-job", "test-model", "lora", "ml.p4d.24xlarge")
+
+            assert result is True
+            spec = json.loads(Path(temp_dir, ".override_spec.json").read_text())
+            assert spec["instance_type"] == recipe_param
+            config_data = yaml.safe_load(Path(temp_dir, "config.yaml").read_text())
+            assert config_data["instance_type"] == "ml.p4d.24xlarge"
+
 
     @patch('sagemaker.hyperpod.cli.commands.training_recipe._get_sagemaker_client')
     @patch('sagemaker.hyperpod.cli.commands.training_recipe._get_s3_client')

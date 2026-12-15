@@ -312,7 +312,55 @@ hyperpod-ray-endpoint-operator:
   domain: ""
 
 # HyperPod Kubernetes Resource Monitoring Agent: report-only monitor that writes Kubernetes
-# Events and HyperPod component health. Off by default; the SageMaker console turns it on.
+# Events and HyperPod component health. On by default; set enabled=false to skip it.
 # Deploys into the aws-hyperpod namespace, which deep-health-check creates.
+# Set region to the cluster's AWS Region: on a cluster with no nodes yet it cannot be read from a
+# node label, and the image then comes from us-east-1.
 hyperpod-kubernetes-resource-monitor:
+  enabled: true
+
+# HyperPod resource ownership: records the creator of RayJob, HyperPodPyTorchJob,
+# InferenceEndpointConfig and JumpStartModel resources, and lets only the creator, the operators
+# and cluster admins update or delete the ones marked OwnerOnly. Off by default. Requires
+# cert-manager (cert-manager.enabled) and Kubernetes 1.30+. The webhook image is picked by
+# region (or global.region).
+hyperpod-resource-ownership:
   enabled: false
+  # Namespace for the webhook (default: aws-hyperpod, created by deep-health-check)
+  namespace: "aws-hyperpod"
+  # AWS region for resolving regional ECR image registries
+  region: ""
+  # Container image configuration
+  image:
+    # Image tag override (defaults to the tested published tag)
+    # tag: ""
+    # Image digest, "sha256:<64 hex>"; pins one image and takes precedence over tag. Defaults to
+    # the tested image (published as 1.0.20.0_1.0.3.0); set "" to use the tag instead.
+    digest: "sha256:c52787e71e3da26cb25c0c08a271dbbf37d5eb5a037d38e9b790973613fef884"
+    # Override the full image URI (skips region-based resolution)
+    override: ""
+
+# HyperPod compute configurations: named compute shapes (the ComputeConfiguration CRD) that an
+# admin defines per namespace and users reference from a RayJob, HyperPodPyTorchJob or
+# InferenceEndpointConfig, with an admission webhook that fills in and checks their compute. Off by
+# default. Requires cert-manager (cert-manager.enabled) and Kubernetes 1.30+. The webhook image is
+# picked by region (or global.region).
+hyperpod-compute-configuration:
+  enabled: false
+  # Namespace for the webhook (default: aws-hyperpod, created by deep-health-check). If
+  # deep-health-check is disabled, create aws-hyperpod first or set this to an existing namespace.
+  namespace: "aws-hyperpod"
+  # AWS region for resolving regional ECR image registries
+  region: ""
+  webhook:
+    # Install the admission webhook as well as the CRD
+    enable: true
+    # Container image configuration
+    image:
+      # Image tag override (defaults to the tested published tag)
+      # tag: ""
+      # Image digest, "sha256:<64 hex>"; pins one image and takes precedence over tag. Defaults
+      # to the tested image (published as 1.0.26.0_1.0.5.0); set "" to use the tag instead.
+      digest: "sha256:4b339946caf1143e93124a14c849fc05bc7f61cd53550f7f1a47f930220ba759"
+      # Override the full image URI, pinned by digest (skips region-based resolution)
+      override: ""

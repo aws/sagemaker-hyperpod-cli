@@ -158,6 +158,28 @@ def _interactive_cluster_selection(sagemaker_client, model_id: str, job_type: st
         return None, None
 
 
+def _ensure_instance_type_param(override_data: dict, instance_type: str, supported_instance_types: list) -> None:
+    """Add an instance_type parameter to the override spec when the recipe omits it.
+
+    Some Hub recipes no longer list instance_type in their override params, but
+    their k8s payload template still renders {{instance_type}}. Without this
+    parameter, config.yaml has no instance_type, `hyp configure --instance-type`
+    is rejected, and the job renders with an empty instance-type node selector.
+    """
+    if 'instance_type' in override_data:
+        return
+    param = {
+        "type": "string",
+        "default": instance_type,
+        "required": True,
+        "description": "Instance type to run the training job on",
+        "display_name": "Instance type",
+    }
+    if supported_instance_types:
+        param["enum"] = sorted(supported_instance_types)
+    override_data['instance_type'] = param
+
+
 def _init_training_job(directory: str, job_type: str, model_id: str, technique: str, instance_type: str = None, is_huggingface: bool = False) -> bool:
     """Initialize training job configuration."""
     try:
@@ -195,6 +217,9 @@ def _init_training_job(directory: str, job_type: str, model_id: str, technique: 
         
         # Download and save override params
         override_data = _download_s3_json(s3_client, override_params_uri)
+        _ensure_instance_type_param(
+            override_data, instance_type, matching_recipe.get('SupportedInstanceTypes', [])
+        )
         with open(dir_path / '.override_spec.json', 'w') as f:
             json.dump(override_data, f, indent=2)
         

@@ -81,7 +81,7 @@ dependencies:
     repository: "file://charts/team-role-and-bindings"
     condition: team-role-and-bindings.enabled
   - name: hyperpod-inference-operator
-    version: "2.7.0"
+    version: "2.8.3"
     repository: "file://charts/inference-operator"
     condition: inferenceOperators.enabled 
   - name: hyperpod-patching
@@ -100,3 +100,11 @@ dependencies:
     version: "0.1.0"
     repository: "file://charts/hyperpod-kubernetes-resource-monitor"
     condition: hyperpod-kubernetes-resource-monitor.enabled
+  - name: hyperpod-resource-ownership
+    version: "0.1.0"
+    repository: "file://charts/hyperpod-resource-ownership"
+    condition: hyperpod-resource-ownership.enabled
+  - name: hyperpod-compute-configuration
+    version: "0.1.0"
+    repository: "file://charts/hyperpod-compute-configuration"
+    condition: hyperpod-compute-configuration.enabled

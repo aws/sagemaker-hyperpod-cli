@@ -32,7 +32,9 @@ More information about orchestration features for cluster admins [here](https://
 | Storage                      | Manages persistent storage resources for Kubernetes applications, ensuring that data is retained and accessible across pod restarts and cluster upgrades.                               |              | No                |
 | [Kubeflow Training Operator](https://www.kubeflow.org/docs/components/trainer/legacy-v1/overview/)            | Installs operators for managing various machine learning training jobs, such as TensorFlow, PyTorch, and MXNet, providing native Kubernetes support for distributed training workloads. |              | Yes               |
 | HyperPod patching            | Deploys the RBAC and controller resources needed for orchestrating rolling updates and patching workflows in SageMaker HyperPod clusters. Includes pod eviction and node monitoring.    | HyperPod Resiliency             | Yes               |
-| HyperPod Kubernetes resource monitor | Deploys a report-only agent that watches nodes, pods, DaemonSets and training jobs, and reports HyperPod component health as Kubernetes events. It does not change workloads. Deploys into the `aws-hyperpod` namespace, which Deep health check creates. | HyperPod Resiliency             | No                |
+| HyperPod Kubernetes resource monitor | Deploys a report-only agent that watches nodes, pods, DaemonSets and training jobs, and reports HyperPod component health as Kubernetes events. It does not change workloads. Deploys into the `aws-hyperpod` namespace, which Deep health check creates. | HyperPod Resiliency             | Yes               |
+| HyperPod resource ownership  | Records who created each RayJob, HyperPodPyTorchJob, InferenceEndpointConfig and JumpStartModel, and lets only the creator, the operators and cluster admins update or delete the ones marked `OwnerOnly`. Requires cert-manager and Kubernetes 1.30+. | | No                |
+| HyperPod compute configurations | Installs the ComputeConfiguration CRD and its admission webhook: an admin defines named compute shapes in a namespace, and a RayJob, HyperPodPyTorchJob or InferenceEndpointConfig that references one gets its compute filled in and checked. Requires cert-manager and Kubernetes 1.30+. | | No                |
 | hyperpod-inference-operator  | Installs the HyperPod Inference Operator and its dependencies to the cluster, allowing cluster deployment and inferencing of JumpStart, s3-hosted, and FSx-hosted models                | No                | 
 | [cert-manager](https://github.com/cert-manager/cert-manager)                | Automatically provisions and manages TLS certificates in Kubernetes clusters. Provides certificate lifecycle management including issuance, renewal, and revocation for secure communications. | [Hyperpod training operator](https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-operator.html)           | No                |
 
@@ -235,23 +237,23 @@ helm upgrade dependencies helm_chart/HyperPodHelmChart --namespace kube-system
 
 - **Supported Regions and their ECR URIs**:
   ```
-  us-east-1 (US East (N. Virginia)):      767398015722.dkr.ecr.us-east-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  us-west-2 (US West (Oregon)):           905418368575.dkr.ecr.us-west-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  us-east-2 (US East (Ohio)):             851725546812.dkr.ecr.us-east-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  us-west-1 (US West (N. California)):    011528288828.dkr.ecr.us-west-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  eu-central-1 (Europe (Frankfurt)):      211125453373.dkr.ecr.eu-central-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  eu-north-1 (Europe (Stockholm)):        654654141839.dkr.ecr.eu-north-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  eu-west-1 (Europe (Ireland)):           533267293120.dkr.ecr.eu-west-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  eu-west-2 (Europe (London)):            011528288831.dkr.ecr.eu-west-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  eu-south-2 (Europe (Spain)):            626887787726.dkr.ecr.eu-south-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  ap-northeast-1 (Asia Pacific (Tokyo)):  533267052152.dkr.ecr.ap-northeast-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  ap-south-1 (Asia Pacific (Mumbai)):     011528288864.dkr.ecr.ap-south-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  ap-southeast-1 (Asia Pacific (Singapore)): 905418428165.dkr.ecr.ap-southeast-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  ap-southeast-2 (Asia Pacific (Sydney)):    851725636348.dkr.ecr.ap-southeast-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  ap-southeast-3 (Asia Pacific (Jakarta)):   971422672635.dkr.ecr.ap-southeast-3.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  ap-southeast-4 (Asia Pacific (Melbourne)): 084375568333.dkr.ecr.ap-southeast-4.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  ca-central-1 (Canada (Central)):        843976229209.dkr.ecr.ca-central-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
-  sa-east-1 (South America (São Paulo)):     025066253954.dkr.ecr.sa-east-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.2710.0_1.0.501.0
+  us-east-1 (US East (N. Virginia)):      767398015722.dkr.ecr.us-east-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  us-west-2 (US West (Oregon)):           905418368575.dkr.ecr.us-west-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  us-east-2 (US East (Ohio)):             851725546812.dkr.ecr.us-east-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  us-west-1 (US West (N. California)):    011528288828.dkr.ecr.us-west-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  eu-central-1 (Europe (Frankfurt)):      211125453373.dkr.ecr.eu-central-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  eu-north-1 (Europe (Stockholm)):        654654141839.dkr.ecr.eu-north-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  eu-west-1 (Europe (Ireland)):           533267293120.dkr.ecr.eu-west-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  eu-west-2 (Europe (London)):            011528288831.dkr.ecr.eu-west-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  eu-south-2 (Europe (Spain)):            626887787726.dkr.ecr.eu-south-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  ap-northeast-1 (Asia Pacific (Tokyo)):  533267052152.dkr.ecr.ap-northeast-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  ap-south-1 (Asia Pacific (Mumbai)):     011528288864.dkr.ecr.ap-south-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  ap-southeast-1 (Asia Pacific (Singapore)): 905418428165.dkr.ecr.ap-southeast-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  ap-southeast-2 (Asia Pacific (Sydney)):    851725636348.dkr.ecr.ap-southeast-2.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  ap-southeast-3 (Asia Pacific (Jakarta)):   971422672635.dkr.ecr.ap-southeast-3.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  ap-southeast-4 (Asia Pacific (Melbourne)): 084375568333.dkr.ecr.ap-southeast-4.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  ca-central-1 (Canada (Central)):        843976229209.dkr.ecr.ca-central-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
+  sa-east-1 (South America (São Paulo)):     025066253954.dkr.ecr.sa-east-1.amazonaws.com/hyperpod-health-monitoring-agent:1.0.3557.0_1.0.529.0
   ```
 
 ## 7. Troubleshooting

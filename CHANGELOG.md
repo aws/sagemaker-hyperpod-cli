@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.14.0 (2026-12-14)
+
+### Features
+- Add the `hyperpod-kubernetes-resource-monitor` subchart (#479), with NCCL RAS job-level state reporting (#480), and install it by default; skip it with `--set hyperpod-kubernetes-resource-monitor.enabled=false` (#481)
+- Add the `hyperpod-resource-ownership` and `hyperpod-compute-configuration` subcharts, disabled by default (#485)
+
+### Bug Fixes and Other Changes
+- Keep `instance_type` for recipe jobs when the Hub spec omits it (#488)
+- Retry the JumpStart invoke in integration tests right after the endpoint is ready (#491)
+
+### Helm Chart Changes
+- Bump the inference operator to v3.8 (chart 2.8.3), adding `dynamoSpec` and opt-in global inference gateway routing to the `InferenceEndpointConfig` and `JumpStartModel` CRDs (#482)
+- Pin the resource-ownership and compute-configuration webhook images by digest (#486)
+- Release Health Monitoring Agent 1.0.3557.0_1.0.529.0, including NVLink 5 Xid 144-150 handling and monitoring for CPU-only nodes (#490)
+
 ## v3.13.0 (2026-10-28)
 
 ### Bug Fixes and Other Changes
