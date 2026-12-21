@@ -6,13 +6,13 @@ from sagemaker.hyperpod.inference.config.hp_jumpstart_endpoint_config import (
     Model, Server, SageMakerEndpoint
 )
 import sagemaker_core.main.code_injection.codec as codec
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_unique_name
 from sagemaker.hyperpod.common.config.metadata import Metadata
 
 # --------- Config ---------
 NAMESPACE = "integration"
 REGION = "us-east-2"
-ENDPOINT_NAME = "js-sdk-integration-" + get_time_str()
+ENDPOINT_NAME = get_unique_name("js-sdk-integration-")
 
 INSTANCE_TYPE = "ml.g5.8xlarge"
 MODEL_ID = "huggingface-llm-phi-2"

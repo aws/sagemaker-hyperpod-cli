@@ -6,7 +6,7 @@ from sagemaker.hyperpod.inference.config.hp_jumpstart_endpoint_config import (
     Model, Server, SageMakerEndpoint, Validations
 )
 import sagemaker_core.main.code_injection.codec as codec
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_unique_name
 from sagemaker.hyperpod.common.config.metadata import Metadata
 
 pytestmark = pytest.mark.skip(reason="Skipping expensive ml.p4d.24xlarge MIG tests to reduce costs")
@@ -14,7 +14,7 @@ pytestmark = pytest.mark.skip(reason="Skipping expensive ml.p4d.24xlarge MIG tes
 # --------- Config ---------
 NAMESPACE = "integration"
 REGION = "us-east-2"
-ENDPOINT_NAME = "js-mig-sdk-integration-" + get_time_str()
+ENDPOINT_NAME = get_unique_name("js-mig-sdk-integration-")
 
 INSTANCE_TYPE = "ml.p4d.24xlarge"
 MODEL_ID = "deepseek-llm-r1-distill-qwen-1-5b"

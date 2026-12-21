@@ -12,10 +12,10 @@ from sagemaker.hyperpod.inference.config.hp_endpoint_config import (
     RequestLimits, Probes, Tags,
 )
 from sagemaker.hyperpod.common.config.metadata import Metadata
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_unique_name
 
 NAMESPACE = "integration"
-ENDPOINT_NAME = "custom-sdk-v12-" + get_time_str()
+ENDPOINT_NAME = get_unique_name("custom-sdk-v12-")
 
 
 @pytest.fixture(scope="module")
