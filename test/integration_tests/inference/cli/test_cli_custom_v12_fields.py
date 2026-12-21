@@ -12,7 +12,7 @@ from sagemaker.hyperpod.cli.commands.inference import (
     custom_delete,
 )
 from sagemaker.hyperpod.inference.hp_endpoint import HPEndpoint
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_unique_name
 
 NAMESPACE = "integration"
 VERSION = "1.2"
@@ -25,7 +25,7 @@ def runner():
 
 @pytest.fixture(scope="module")
 def endpoint_name():
-    return "custom-v12-fields-" + get_time_str()
+    return get_unique_name("custom-v12-fields-")
 
 
 @pytest.mark.dependency(name="create_v12")

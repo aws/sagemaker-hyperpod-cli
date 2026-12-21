@@ -8,13 +8,13 @@ from sagemaker.hyperpod.inference.config.hp_endpoint_config import (
     ModelInvocationPort, Resources, EnvironmentVariables
 )
 import sagemaker_core.main.code_injection.codec as codec
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_unique_name
 from sagemaker.hyperpod.common.config.metadata import Metadata
 
 # --------- Test Configuration ---------
 NAMESPACE = "integration"
 REGION = "us-east-2"
-ENDPOINT_NAME = "custom-sdk-integration-s3-" + get_time_str()
+ENDPOINT_NAME = get_unique_name("custom-sdk-integration-s3-")
 
 MODEL_NAME = f"test-model-integration-sdk-s3"
 MODEL_LOCATION = "hf-eqa"

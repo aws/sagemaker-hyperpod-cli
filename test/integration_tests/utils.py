@@ -2,6 +2,7 @@ import subprocess
 import logging
 import datetime
 import time
+import uuid
 
 logger = logging.getLogger(__name__)
 
@@ -36,3 +37,13 @@ def execute_command(command):
 def get_time_str():
     now = datetime.datetime.now()
     return now.strftime("%m%d-%H%M%S")
+
+
+def get_unique_name(prefix):
+    """Return prefix + timestamp + a short random suffix.
+
+    SageMaker endpoint names are unique per account and region. The canaries for
+    several Python versions run in the same account and start in the same second,
+    so a timestamp alone can give two clusters the same endpoint name.
+    """
+    return "{}{}-{}".format(prefix, get_time_str(), uuid.uuid4().hex[:4])

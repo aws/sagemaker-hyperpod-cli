@@ -28,7 +28,7 @@ from test.integration_tests.init.utils import (
     assert_init_files_created,
     assert_config_values,
 )
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_unique_name
 
 # --------- Test Configuration ---------
 NAMESPACE = "default"
@@ -48,7 +48,7 @@ def runner():
 @pytest.fixture(scope="module")
 def js_endpoint_name():
     """Generate unique JumpStart endpoint name with timestamp."""
-    return "js-cli-integration-" + get_time_str()
+    return get_unique_name("js-cli-integration-")
 
 
 @pytest.fixture(scope="module")

@@ -29,7 +29,7 @@ from sagemaker.hyperpod.cli.commands.inference import custom_invoke
 from sagemaker.hyperpod.cli.commands.init import init, configure, validate, _default_create as create
 from sagemaker.hyperpod.cli.hyp_cli import delete
 from sagemaker.hyperpod.inference.hp_endpoint import HPEndpoint
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_unique_name
 
 # --------- Test Configuration ---------
 NAMESPACE = "default" 
@@ -49,7 +49,7 @@ def runner():
 
 @pytest.fixture(scope="module")
 def custom_endpoint_name():
-    return "custom-cli-integration-" + get_time_str()
+    return get_unique_name("custom-cli-integration-")
 
 @pytest.fixture(scope="module")
 def sagemaker_client():
