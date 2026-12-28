@@ -25,6 +25,6 @@ appVersion: "1.16.0"
 
 dependencies:
   - name: gpu-operator
-    version: "v26.7.0"
+    version: "v26.7.3"
     repository: "https://helm.ngc.nvidia.com/nvidia"
     condition: gpu-operator.enabled
