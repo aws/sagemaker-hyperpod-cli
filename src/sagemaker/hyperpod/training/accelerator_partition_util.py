@@ -65,9 +65,15 @@ def _get_accelerator_partition_defaults(instance_type: str,
 
     gpu_slices_per_profile = _extract_gpu_slices_from_accelerator_partition_type(accelerator_partition_type)
     total_gpus_per_instance = instance.get("gpu", 0)
-    MAX_GPU_SLICES = 7
+    # Compute slices per GPU differ by model (7 on A100/H100/B200, 4 on RTX PRO 6000, 2 on RTX PRO 4500);
+    # the largest profile for the instance type spans the whole GPU.
+    # See https://docs.nvidia.com/datacenter/tesla/mig-user-guide/supported-mig-profiles.html
+    supported_profiles = INSTANCE_TYPE_MIG_PROFILES.get(instance_type, [accelerator_partition_type])
+    max_gpu_slices = max(
+        _extract_gpu_slices_from_accelerator_partition_type(profile) for profile in supported_profiles
+    )
 
-    ratio = (accelerator_partition_count * gpu_slices_per_profile) / (total_gpus_per_instance * MAX_GPU_SLICES)
+    ratio = (accelerator_partition_count * gpu_slices_per_profile) / (total_gpus_per_instance * max_gpu_slices)
 
     calculated_vcpu = float(int(ratio * instance_vcpu))
     calculated_memory = float(int(ratio * instance_memory))
