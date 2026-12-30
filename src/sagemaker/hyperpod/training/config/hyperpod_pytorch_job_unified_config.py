@@ -3161,6 +3161,75 @@ class RunPolicy(BaseModel):
     )
 
 
+class PodsetSliceRequiredTopologyConstraint(BaseModel):
+    """PodsetSliceRequiredTopologyConstraint defines a single slice topology constraint layer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    size: int = Field(
+        description="size indicates the number of pods in each group at this slice layer."
+    )
+    topology: str = Field(
+        description="topology indicates the topology level required for this slice layer."
+    )
+
+
+class TopologyRequest(BaseModel):
+    """topologyRequest defines the topology request for the PodSet."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    podIndexLabel: Optional[str] = Field(
+        default=None,
+        alias="pod_index_label",
+        description="podIndexLabel indicates the name of the label indexing the pods. For example, in the context of - kubernetes job this is: kubernetes.io/job-completion-index - JobSet: kubernetes.io/job-completion-index (inherited from Job) - Kubeflow: training.kubeflow.org/replica-index This is limited to 317 characters.",
+    )
+    podSetGroupName: Optional[str] = Field(
+        default=None,
+        alias="pod_set_group_name",
+        description="podSetGroupName indicates the name of the group of PodSets to which this PodSet belongs to. PodSets with the same `PodSetGroupName` should be assigned the same ResourceFlavor",
+    )
+    podSetSliceRequiredTopology: Optional[str] = Field(
+        default=None,
+        alias="pod_set_slice_required_topology",
+        description="podSetSliceRequiredTopology indicates the topology level required by the PodSet slice, as indicated by the `kueue.x-k8s.io/podset-slice-required-topology` annotation. This is limited to 63",
+    )
+    podSetSliceSize: Optional[int] = Field(
+        default=None,
+        alias="pod_set_slice_size",
+        description="podSetSliceSize indicates the size of a subgroup of pods in a PodSet for which Kueue finds a requested topology domain on a level defined in `kueue.x-k8s.io/podset-slice-required-topology` annotation.",
+    )
+    podsetSliceRequiredTopologyConstraints: Optional[
+        List[PodsetSliceRequiredTopologyConstraint]
+    ] = Field(
+        default=None,
+        alias="podset_slice_required_topology_constraints",
+        description="podsetSliceRequiredTopologyConstraints defines all layers of slice topology constraints. Each entry specifies a topology level and slice size, from the outermost (coarsest) to the innermost (finest) layer. At most 3 layers are supported. This field is mutually exclusive with podSetSliceRequiredTopology and podSetSliceSize. This annotation is alpha-level for the TASMultiLayerTopology feature gate.",
+    )
+    preferred: Optional[str] = Field(
+        default=None,
+        description="preferred indicates the topology level preferred by the PodSet, as indicated by the `kueue.x-k8s.io/podset-preferred-topology` PodSet annotation. This is limited to 63 characters.",
+    )
+    required: Optional[str] = Field(
+        default=None,
+        description="required indicates the topology level required by the PodSet, as indicated by the `kueue.x-k8s.io/podset-required-topology` PodSet annotation. This is limited to 63 characters.",
+    )
+    subGroupCount: Optional[int] = Field(
+        default=None,
+        alias="sub_group_count",
+        description="subGroupCount indicates the count of replicated Jobs (groups) within a PodSet. For example, in the context of JobSet this value is read from jobset.sigs.k8s.io/replicatedjob-replicas.",
+    )
+    subGroupIndexLabel: Optional[str] = Field(
+        default=None,
+        alias="sub_group_index_label",
+        description="subGroupIndexLabel indicates the name of the label indexing the instances of replicated Jobs (groups) within a PodSet. For example, in the context of JobSet this is jobset.sigs.k8s.io/job-index. This is limited to 317 characters.",
+    )
+    unconstrained: Optional[bool] = Field(
+        default=None,
+        description="unconstrained indicates that Kueue has the freedom to schedule the PodSet within the entire available capacity, without constraints on the compactness of the placement. This is indicated by the `kueue.x-k8s.io/podset-unconstrained-topology` PodSet annotation.",
+    )
+
+
 class PodSets(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -3175,6 +3244,11 @@ class PodSets(BaseModel):
     name: Optional[str] = Field(default="main", description="name is the PodSet name.")
     template: Template = Field(
         description="template is the Pod template.  The only allowed fields in template.metadata are labels and annotations.  If requests are omitted for a container or initContainer, they default to the limits if they are explicitly specified for the container or initContainer.  During admission, the rules in nodeSelector and nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution that match the keys in the nodeLabels from the ResourceFlavors considered for this Workload are used to filter the ResourceFlavors that can be assigned to this podSet."
+    )
+    topologyRequest: Optional[TopologyRequest] = Field(
+        default=None,
+        alias="topology_request",
+        description="topologyRequest defines the topology request for the PodSet.",
     )
 
 
@@ -3301,6 +3375,13 @@ class FaultyPodInstanceList(BaseModel):
     )
 
 
+class JobProgress(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    progressCount: int = Field(alias="progress_count")
+    progressData: Optional[str] = Field(default=None, alias="progress_data")
+
+
 class HyperPodPytorchJobStatus(BaseModel):
     """HyperPodPytorchJobStatus defines the observed state of HyperPodPytorchJob"""
 
@@ -3350,7 +3431,21 @@ class HyperPodPytorchJobStatus(BaseModel):
         alias="pod_sets",
         description="PodSets used by Kueue to manage workload objects",
     )
+    progress: Optional[Dict[str, JobProgress]] = Field(
+        default=None,
+        description="Job Progress Map that stores information such as latest checkpoint version",
+    )
+    rankingPriorityTimeout: Optional[str] = Field(
+        default=None,
+        alias="ranking_priority_timeout",
+        description="The time for ranking after which the priority pods will be excluded",
+    )
     restartCount: Optional[int] = Field(default=0, alias="restart_count")
+    restartMode: Optional[str] = Field(
+        default=None,
+        alias="restart_mode",
+        description="Restart mode for the current job. If job goes into faulted state the current RestartMode will be used for restarting",
+    )
     restartStatus: Optional[RestartStatus] = Field(
         default=None,
         alias="restart_status",

@@ -336,6 +336,65 @@ class TestLoadHpJob(unittest.TestCase):
         self.assertEqual(result.metadata.namespace, "default")
         self.assertIsInstance(result.status, HyperPodPytorchJobStatus)
 
+    def test_status_with_restart_mode_and_new_fields(self):
+        """Test status validates fields written by newer training operators"""
+        status = HyperPodPytorchJobStatus.model_validate(
+            {
+                "restartCount": 1,
+                "restartMode": "process_level_restart",
+                "rankingPriorityTimeout": "2023-01-01T00:00:00Z",
+                "progress": {"checkpoint": {"progressCount": 3, "progressData": "v3"}},
+                "podSets": [
+                    {
+                        "count": 1,
+                        "template": {"spec": {"containers": [{"name": "c"}]}},
+                        "topologyRequest": {
+                            "podIndexLabel": "training.kubeflow.org/replica-index",
+                            "subGroupCount": 2,
+                            "unconstrained": True,
+                            "podSetGroupName": "group",
+                            "podSetSliceRequiredTopology": "rack",
+                            "podSetSliceSize": 4,
+                            "podsetSliceRequiredTopologyConstraints": [
+                                {"size": 2, "topology": "block"}
+                            ],
+                        },
+                    }
+                ],
+            },
+            by_name=True,
+        )
+
+        self.assertEqual(status.restartMode, "process_level_restart")
+        self.assertEqual(status.rankingPriorityTimeout, "2023-01-01T00:00:00Z")
+        self.assertEqual(status.progress["checkpoint"].progressCount, 3)
+        self.assertEqual(status.progress["checkpoint"].progressData, "v3")
+        topology = status.podSets[0].topologyRequest
+        self.assertEqual(topology.podIndexLabel, "training.kubeflow.org/replica-index")
+        self.assertEqual(topology.subGroupCount, 2)
+        self.assertTrue(topology.unconstrained)
+        self.assertEqual(topology.podSetGroupName, "group")
+        self.assertEqual(topology.podSetSliceRequiredTopology, "rack")
+        self.assertEqual(topology.podSetSliceSize, 4)
+        constraint = topology.podsetSliceRequiredTopologyConstraints[0]
+        self.assertEqual((constraint.size, constraint.topology), (2, "block"))
+
+    @patch.object(HyperPodPytorchJob, "verify_kube_config")
+    @patch("sagemaker.hyperpod.training.hyperpod_pytorch_job.client.CustomObjectsApi")
+    def test_get_with_restart_mode_status(self, mock_custom_api, mock_verify_config):
+        """Test get loads a job whose status includes restartMode"""
+        mock_custom_api.return_value.get_namespaced_custom_object.return_value = {
+            "metadata": {"name": "test-job", "namespace": "default"},
+            "spec": {"nproc_per_node": "auto"},
+            "status": {"restartCount": 1, "restartMode": "process_level_restart"},
+        }
+
+        result = HyperPodPytorchJob.get("test-job", "default")
+
+        self.assertIsInstance(result, HyperPodPytorchJob)
+        self.assertEqual(result.status.restartMode, "process_level_restart")
+        self.assertEqual(result.status.restartCount, 1)
+
     def test_load_hp_job_without_status(self):
         """Test loading job without status"""
         response = {
