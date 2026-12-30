@@ -3,6 +3,7 @@ from sagemaker.hyperpod.training.accelerator_partition_util import (
     _get_accelerator_partition,
     _set_default_accelerator_partition_val,
     _validate_accelerator_partition,
+    _get_accelerator_partition_defaults,
 )
 import pytest
 from unittest.mock import patch, MagicMock
@@ -85,3 +86,20 @@ class TestAcceleratorPartitionUtil:
         valid, error = _validate_accelerator_partition(partition_type, accelerators, accelerators_limit, node_count, instance_type)
         assert valid is expected_valid
         assert error_check(error)
+
+    @pytest.mark.parametrize(
+        "instance_type,partition_type,count,expected",
+        [
+            ("ml.p4d.24xlarge", "mig-1g.5gb", 2, {"cpu": "3.0", "memory": "41.0Gi"}),
+            ("ml.p5.48xlarge", "mig-1g.10gb", 1, {"cpu": "3.0", "memory": "36.0Gi"}),
+            ("ml.p5.48xlarge", "mig-7g.80gb", 8, {"cpu": "192.0", "memory": "2048.0Gi"}),
+            ("ml.g7.2xlarge", "mig-1g.16gb", 1, {"cpu": "4.0", "memory": "16.0Gi"}),
+            ("ml.g7.2xlarge", "mig-2g.32gb", 1, {"cpu": "8.0", "memory": "32.0Gi"}),
+            ("ml.g7.48xlarge", "mig-1g.16gb", 4, {"cpu": "48.0", "memory": "192.0Gi"}),
+            ("ml.g7e.2xlarge", "mig-1g.24gb", 1, {"cpu": "2.0", "memory": "16.0Gi"}),
+            ("ml.g7e.12xlarge", "mig-2g.48gb", 2, {"cpu": "24.0", "memory": "256.0Gi"}),
+            ("ml.g7e.48xlarge", "mig-4g.96gb", 8, {"cpu": "192.0", "memory": "2048.0Gi"}),
+        ],
+    )
+    def test_get_accelerator_partition_defaults(self, instance_type, partition_type, count, expected):
+        assert _get_accelerator_partition_defaults(instance_type, partition_type, count) == expected
