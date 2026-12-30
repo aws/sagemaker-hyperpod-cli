@@ -1,3 +1,4 @@
+import json
 import subprocess
 import logging
 import datetime
@@ -36,3 +37,15 @@ def execute_command(command):
 def get_time_str():
     now = datetime.datetime.now()
     return now.strftime("%m%d-%H%M%S")
+
+
+def parse_json_line(output):
+    """Return the last line of CLI output that parses as a JSON list or object."""
+    for line in reversed(output.splitlines()):
+        try:
+            body = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(body, (list, dict)):
+            return body
+    raise AssertionError(f"No JSON body in output: {output}")

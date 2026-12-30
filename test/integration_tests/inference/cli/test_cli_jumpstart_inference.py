@@ -6,7 +6,7 @@ from sagemaker.hyperpod.cli.commands.inference import (
     js_create, custom_invoke, js_list, js_describe, js_delete, js_get_operator_logs, js_list_pods
 )
 from sagemaker.hyperpod.inference.hp_jumpstart_endpoint import HPJumpStartEndpoint
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_time_str, parse_json_line
 
 # --------- Test Configuration ---------
 NAMESPACE = "integration"
@@ -96,7 +96,10 @@ def test_custom_invoke(runner, js_endpoint_name):
         "--body", '{"inputs": "What is the capital of USA?"}'
     ])
     assert result.exit_code == 0
-    assert "error" not in result.output.lower()
+    body = parse_json_line(result.output)
+    assert isinstance(body, list) and body and isinstance(body[0], dict), result.output
+    assert "generated_text" in body[0], result.output
+    assert all(isinstance(item, dict) and "error" not in map(str.lower, item) for item in body), result.output
 
 
 def test_js_get_operator_logs(runner):
