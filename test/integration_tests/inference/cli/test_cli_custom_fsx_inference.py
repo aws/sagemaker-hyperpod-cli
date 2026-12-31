@@ -14,7 +14,7 @@ from sagemaker.hyperpod.cli.commands.inference import (
     custom_list_pods
 )
 from sagemaker.hyperpod.inference.hp_endpoint import HPEndpoint
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_time_str, parse_json_line
 
 # --------- Test Configuration ---------
 NAMESPACE = "integration"
@@ -119,7 +119,8 @@ def test_custom_invoke(runner, custom_endpoint_name):
         "--content-type", "application/list-text"
     ])
     assert result.exit_code == 0
-    assert "error" not in result.output.lower()
+    body = parse_json_line(result.output)
+    assert not (isinstance(body, dict) and "error" in map(str.lower, body)), result.output
 
 
 def test_custom_get_operator_logs(runner):

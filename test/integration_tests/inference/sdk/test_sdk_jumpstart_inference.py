@@ -1,3 +1,4 @@
+import json
 import time
 import pytest
 import boto3
@@ -96,7 +97,10 @@ def test_invoke_endpoint(monkeypatch):
     data = '{"inputs":"What is the capital of USA?"}'
     response = ep.invoke(body=data)
     
-    assert "error" not in response.body.lower()
+    body = json.loads(response.body)
+    assert isinstance(body, list) and body and isinstance(body[0], dict), response.body
+    assert "generated_text" in body[0], response.body
+    assert all(isinstance(item, dict) and "error" not in map(str.lower, item) for item in body), response.body
 
 
 def test_get_operator_logs():

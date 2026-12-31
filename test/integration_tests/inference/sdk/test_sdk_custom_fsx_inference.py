@@ -1,3 +1,4 @@
+import json
 import time
 import pytest
 import boto3
@@ -141,7 +142,8 @@ def test_invoke_endpoint(monkeypatch):
     data = '{"question" :"what is the name of the planet?", "context":"mars"}'
     response = ep.invoke(body=data, content_type="application/list-text")
     
-    assert "error" not in response.body.lower()
+    body = json.loads(response.body)
+    assert not (isinstance(body, dict) and "error" in map(str.lower, body)), response.body
 
 
 def test_get_operator_logs():

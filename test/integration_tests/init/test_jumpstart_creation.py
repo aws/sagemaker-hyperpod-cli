@@ -28,7 +28,7 @@ from test.integration_tests.init.utils import (
     assert_init_files_created,
     assert_config_values,
 )
-from test.integration_tests.utils import get_time_str
+from test.integration_tests.utils import get_time_str, parse_json_line
 
 # --------- Test Configuration ---------
 NAMESPACE = "default"
@@ -169,7 +169,10 @@ def test_custom_invoke(runner, js_endpoint_name, test_directory):
             time.sleep(INVOKE_RETRY_INTERVAL_SECONDS)
 
     assert result.exit_code == 0, f"Invoke failed after {INVOKE_MAX_ATTEMPTS} attempts. Output: {result.output}"
-    assert result.output.strip(), "Invoke returned an empty response"
+    body = parse_json_line(result.output)
+    assert isinstance(body, list) and body and isinstance(body[0], dict), result.output
+    assert "generated_text" in body[0], result.output
+    assert all(isinstance(item, dict) and "error" not in map(str.lower, item) for item in body), result.output
 
 
 @pytest.mark.dependency(depends=["create"])
